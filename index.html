@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>到手工资 · 年终奖个税计算器</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:linear-gradient(160deg,#0f2a5c,#1466d6);min-height:100vh;padding:20px 14px;color:#1a2433}
+.card{max-width:520px;margin:0 auto;background:#fff;border-radius:20px;padding:24px 20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+h1{font-size:22px;text-align:center} .sub{text-align:center;color:#7a8799;font-size:13px;margin:6px 0 18px}
+label{font-size:13px;color:#55606f;display:block;margin:14px 0 6px}
+input{width:100%;padding:12px;border:1.5px solid #dfe6f0;border-radius:12px;font-size:16px}
+input:focus{outline:none;border-color:#1466d6}
+.row{display:flex;gap:10px}.row>div{flex:1}
+button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:14px;background:#1466d6;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+button.ghost{background:#eef3fb;color:#1466d6;margin-top:10px}
+#result{display:none;margin-top:20px;background:#f4f8ff;border-radius:16px;padding:18px}
+.big{font-size:34px;font-weight:800;color:#1466d6;text-align:center}
+.big small{font-size:14px;color:#7a8799;font-weight:400}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+td{padding:8px 4px;border-bottom:1px dashed #dfe6f0}td:last-child{text-align:right;font-weight:600}
+.tip{font-size:12px;color:#98a4b5;margin-top:14px;line-height:1.6}
+#share{display:none;margin-top:14px;background:#fff8e6;border:1px dashed #f0c94a;border-radius:12px;padding:12px;font-size:13px;line-height:1.7;white-space:pre-wrap}
+</style></head><body><div class="card">
+<h1>💰 到手工资 · 年终奖个税</h1><p class="sub">税前月薪到手多少？年终奖单独计税还是并入划算？一算便知</p>
+<label>税前月薪（元）</label><input id="salary" type="number" value="15000">
+<div class="row"><div><label>五险一金个人部分/月</label><input id="social" type="number" value="3000"></div>
+<div><label>专项附加扣除/月</label><input id="deduct" type="number" value="1500"></div></div>
+<label>年终奖（元，没有填0）</label><input id="bonus" type="number" value="30000">
+<button onclick="calc()">立即计算</button>
+<div id="result"></div><div id="share"></div>
+<button class="ghost" id="copyBtn" style="display:none" onclick="copyShare()">📋 复制分享文案</button>
+<p class="tip">按现行个税法：月薪累计预扣法估算（起征点5000/月，7级累进）；年终奖单独计税政策延续至2027年底。结果为估算，实际以个税APP汇算为准。数据只在本地计算，不上传。</p>
+</div><script>
+const brackets=[[36000,.03,0],[144000,.10,2520],[300000,.20,16920],[420000,.25,31920],[660000,.30,52920],[960000,.35,85920],[1e12,.45,181920]];
+function tax(income){if(income<=0)return 0;for(const[b,r,d]of brackets)if(income<=b)return income*r-d;}
+function bonusTax(b){if(b<=0)return 0;const m=b/12;const t=[[3000,.03,0],[12000,.10,210],[25000,.20,1410],[35000,.25,2660],[55000,.30,4410],[80000,.35,7160],[1e12,.45,15160]];for(const[lim,r,d]of t)if(m<=lim)return b*r-d;}
+const fmt=n=>Math.round(n).toLocaleString();
+let shareText='';
+function calc(){
+ const s=+salary.value||0,so=+social.value||0,de=+deduct.value||0,bo=+bonus.value||0;
+ const yearTaxable=Math.max(0,(s-so-de-5000)*12);
+ const yearTax=tax(yearTaxable), monthTax=yearTax/12, takeHome=s-so-monthTax;
+ const sepTax=bonusTax(bo);
+ const mergedTax=tax(yearTaxable+bo)-yearTax;
+ const better=sepTax<=mergedTax?'单独计税':'并入综合所得';
+ const save=Math.abs(sepTax-mergedTax);
+ result.style.display='block';
+ result.innerHTML=`<div class="big">¥${fmt(takeHome)} <small>/月到手（估算）</small></div><table>
+ <tr><td>税前月薪</td><td>¥${fmt(s)}</td></tr>
+ <tr><td>五险一金（个人）</td><td>-¥${fmt(so)}</td></tr>
+ <tr><td>个税（月均）</td><td>-¥${fmt(monthTax)}</td></tr>
+ <tr><td>全年个税</td><td>¥${fmt(yearTax)}</td></tr>
+ ${bo>0?`<tr><td>年终奖 ¥${fmt(bo)} 单独计税</td><td>¥${fmt(sepTax)}</td></tr>
+ <tr><td>年终奖并入综合所得</td><td>¥${fmt(mergedTax)}</td></tr>
+ <tr><td>✅ 更划算</td><td>${better}，省 ¥${fmt(save)}</td></tr>`:''}
+ </table>`;
+ shareText=`税前月薪¥${fmt(s)}，到手约¥${fmt(takeHome)}${bo>0?`；年终奖¥${fmt(bo)}选${better}能省¥${fmt(save)}`:''}。你到手多少？来算算👇`;
+ share.textContent=shareText;share.style.display='block';copyBtn.style.display='block';
+}
+function copyShare(){navigator.clipboard.writeText(shareText).then(()=>copyBtn.textContent='✅ 已复制');}
+calc();
+</script></body></html>
